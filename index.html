@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0a0f">
+<title>NutriCasa · Mi Nutrición</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,900&family=Outfit:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a0f; --surface:#13131c; --surface2:#1c1c28; --border:#26263a;
+  --text:#f0f0f5; --dim:#8888a0; --faint:#55556a;
+  --lime:#c4f042; --orange:#ff7a3d; --violet:#a78bfa; --cyan:#3dd6f0; --pink:#f06ba8;
+  --green:#5fd97a; --yellow:#f5d442; --red:#f0556b;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;padding-bottom:80px;
+  background-image:radial-gradient(circle at 20% 0%,rgba(196,240,66,0.04),transparent 40%),radial-gradient(circle at 80% 100%,rgba(167,139,250,0.05),transparent 40%);
+  min-height:100vh;}
+.mono{font-family:'DM Mono',monospace;}
+.serif{font-family:'Fraunces',serif;}
+.wrap{max-width:680px;margin:0 auto;padding:20px 16px;}
+
+/* Header */
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+.logo{font-family:'Fraunces',serif;font-weight:900;font-size:24px;letter-spacing:-0.02em;}
+.logo span{color:var(--lime);}
+.date-nav{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:99px;padding:4px;}
+.date-nav button{background:none;border:none;color:var(--dim);font-size:16px;cursor:pointer;width:30px;height:30px;border-radius:50%;transition:.15s;}
+.date-nav button:hover{background:var(--surface2);color:var(--text);}
+.date-nav .today{font-size:12px;font-family:'DM Mono',monospace;color:var(--text);min-width:90px;text-align:center;}
+
+/* Tabs */
+.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:5px;margin-bottom:24px;position:sticky;top:8px;z-index:50;backdrop-filter:blur(12px);}
+.tab{flex:1;text-align:center;padding:9px 4px;border-radius:10px;font-size:12px;font-weight:600;color:var(--dim);cursor:pointer;transition:.18s;border:none;background:none;}
+.tab.active{background:var(--lime);color:#0a0a0f;}
+.tab .ti{display:block;font-size:16px;margin-bottom:2px;}
+
+/* Cards */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:18px;margin-bottom:14px;}
+.card-title{font-family:'Fraunces',serif;font-weight:600;font-size:17px;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+
+/* Daily summary ring */
+.summary-top{display:flex;gap:18px;align-items:center;margin-bottom:18px;}
+.ring-wrap{position:relative;width:120px;height:120px;flex-shrink:0;}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.ring-kcal{font-family:'DM Mono',monospace;font-size:26px;font-weight:500;line-height:1;}
+.ring-label{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em;margin-top:3px;}
+.ring-goal{font-size:11px;color:var(--faint);margin-top:2px;font-family:'DM Mono',monospace;}
+.macros-mini{flex:1;display:flex;flex-direction:column;gap:10px;}
+.mm-row{}
+.mm-top{display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;}
+.mm-name{color:var(--dim);text-transform:uppercase;letter-spacing:.05em;font-size:10px;}
+.mm-val{font-family:'DM Mono',monospace;font-weight:500;}
+.mm-track{height:5px;background:var(--surface2);border-radius:99px;overflow:hidden;}
+.mm-fill{height:100%;border-radius:99px;transition:width .5s cubic-bezier(.34,1.56,.64,1);}
+
+/* Meal sections */
+.meal{margin-bottom:12px;}
+.meal-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface2);border-radius:12px 12px 0 0;border:1px solid var(--border);border-bottom:none;}
+.meal-head.collapsed{border-radius:12px;border-bottom:1px solid var(--border);}
+.meal-name{font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px;}
+.meal-kcal{font-family:'DM Mono',monospace;font-size:13px;color:var(--lime);}
+.meal-items{border:1px solid var(--border);border-top:none;border-radius:0 0 12px 12px;overflow:hidden;}
+.fitem{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--surface);}
+.fitem:last-child{border-bottom:none;}
+.fitem-info{flex:1;min-width:0;}
+.fitem-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fitem-sub{font-size:11px;color:var(--dim);font-family:'DM Mono',monospace;margin-top:1px;}
+.fitem-kcal{font-family:'DM Mono',monospace;font-size:13px;margin:0 12px;color:var(--text);}
+.fitem-del{background:none;border:none;color:var(--faint);cursor:pointer;font-size:16px;padding:4px;transition:.15s;}
+.fitem-del:hover{color:var(--red);}
+.add-btn{width:100%;padding:11px;background:var(--surface);border:1px dashed var(--border);border-radius:0 0 12px 12px;color:var(--dim);font-size:13px;cursor:pointer;transition:.15s;font-family:'Outfit',sans-serif;}
+.add-btn:hover{color:var(--lime);border-color:var(--lime);}
+.meal-empty .add-btn{border-radius:0 0 12px 12px;}
+
+/* Buttons */
+.btn{padding:11px 18px;border-radius:12px;border:none;font-family:'Outfit',sans-serif;font-weight:600;font-size:14px;cursor:pointer;transition:.18s;}
+.btn-lime{background:var(--lime);color:#0a0a0f;}
+.btn-lime:hover{filter:brightness(1.1);}
+.btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border);}
+.btn-ghost:hover{border-color:var(--dim);}
+.btn-sm{padding:7px 12px;font-size:12px;border-radius:9px;}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;}
+
+/* Inputs */
+input,select,textarea{font-family:'Outfit',sans-serif;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);padding:10px 12px;font-size:14px;width:100%;outline:none;transition:.15s;}
+input:focus,select:focus,textarea:focus{border-color:var(--lime);}
+label{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:5px;}
+.field{margin-bottom:12px;}
+.field-row{display:flex;gap:10px;}
+.field-row .field{flex:1;}
+
+/* Modal */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(6px);z-index:200;display:none;align-items:flex-end;justify-content:center;}
+.modal-bg.open{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:20px 20px 0 0;width:100%;max-width:680px;max-height:88vh;overflow-y:auto;padding:20px 16px 30px;animation:slideUp .25s ease;}
+@keyframes slideUp{from{transform:translateY(40px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;position:sticky;top:0;background:var(--surface);padding-bottom:8px;}
+.modal-head .mt{font-family:'Fraunces',serif;font-weight:600;font-size:19px;}
+.modal-close{background:var(--surface2);border:none;color:var(--text);width:32px;height:32px;border-radius:50%;font-size:18px;cursor:pointer;}
+@media(min-width:680px){.modal-bg{align-items:center;}.modal{border-radius:20px;}}
+
+/* Search results */
+.search-result{display:flex;align-items:center;justify-content:space-between;padding:11px 12px;border-radius:11px;cursor:pointer;transition:.12s;margin-bottom:5px;background:var(--surface2);border:1px solid transparent;}
+.search-result:hover{border-color:var(--lime);}
+.sr-name{font-size:13px;font-weight:500;}
+.sr-sub{font-size:11px;color:var(--dim);font-family:'DM Mono',monospace;margin-top:2px;}
+.sr-badge{font-size:9px;padding:2px 7px;border-radius:99px;text-transform:uppercase;letter-spacing:.05em;font-weight:600;}
+
+/* Food DB list */
+.db-item{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:8px;}
+.cat-pill{font-size:10px;padding:3px 9px;border-radius:99px;font-weight:600;display:inline-block;}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;}
+.chip{font-size:12px;padding:7px 13px;border-radius:99px;background:var(--surface2);border:1px solid var(--border);color:var(--dim);cursor:pointer;transition:.15s;font-weight:500;}
+.chip.active{background:var(--text);color:var(--bg);border-color:var(--text);}
+
+/* Stats */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.stat-box{background:var(--surface2);border-radius:14px;padding:14px;}
+.stat-num{font-family:'DM Mono',monospace;font-size:24px;font-weight:500;}
+.stat-lbl{font-size:11px;color:var(--dim);margin-top:2px;}
+.bar-chart{display:flex;align-items:flex-end;gap:6px;height:120px;margin-top:10px;}
+.bc-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;}
+.bc-bar{width:100%;border-radius:5px 5px 0 0;background:var(--lime);min-height:3px;transition:height .4s;}
+.bc-lbl{font-size:9px;color:var(--faint);font-family:'DM Mono',monospace;}
+
+.empty-state{text-align:center;padding:40px 20px;color:var(--faint);}
+.empty-state .es-icon{font-size:40px;margin-bottom:12px;}
+.note-banner{background:rgba(245,212,66,0.08);border:1px solid rgba(245,212,66,0.25);border-radius:12px;padding:12px 14px;font-size:12px;color:var(--yellow);margin-bottom:16px;line-height:1.5;}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:11px 20px;border-radius:99px;font-size:13px;font-weight:600;z-index:300;opacity:0;transition:.3s;pointer-events:none;}
+.toast.show{opacity:1;}
+.hidden{display:none!important;}
+.goal-edit{display:flex;gap:8px;align-items:center;}
+.goal-edit input{width:80px;text-align:center;}
+
+/* Recommendations */
+.rec-card{background:linear-gradient(135deg,rgba(196,240,66,0.06),rgba(167,139,250,0.04));border-color:rgba(196,240,66,0.18);}
+.rec-gaps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;}
+.rec-pill{font-size:11px;padding:4px 10px;border-radius:99px;background:rgba(196,240,66,0.12);color:var(--lime);font-weight:500;}
+.rec-pill-dim{background:var(--surface2);color:var(--dim);}
+.rec-list{display:flex;flex-direction:column;gap:8px;}
+.rec-item{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:11px 13px;}
+.rec-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.rec-sub{font-size:11px;color:var(--dim);margin-top:2px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="logo">Nutri<span>Casa</span></div>
+    <div class="date-nav">
+      <button onclick="changeDay(-1)">‹</button>
+      <span class="today mono" id="dateLabel">Hoy</span>
+      <button onclick="changeDay(1)">›</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-view="diary" onclick="switchView('diary')"><span class="ti">📔</span>Diario</button>
+    <button class="tab" data-view="db" onclick="switchView('db')"><span class="ti">🥗</span>Alimentos</button>
+    <button class="tab" data-view="recipes" onclick="switchView('recipes')"><span class="ti">📖</span>Recetas</button>
+    <button class="tab" data-view="stats" onclick="switchView('stats')"><span class="ti">📊</span>Stats</button>
+  </div>
+
+  <div id="view-diary"></div>
+  <div id="view-db" class="hidden"></div>
+  <div id="view-recipes" class="hidden"></div>
+  <div id="view-stats" class="hidden"></div>
+</div>
+
+<!-- Modal -->
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modalContent"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const SEED_FOODS = [{"id":1,"name":"Pasta Integral Espirales (Carrefour)","cat":"Carbohidratos","kcal":344.0,"p":12.0,"c":67.0,"sugar":4.0,"g":2.0,"salt":0.1,"fiber":0,"brand":"","src":"inventario"},{"id":2,"name":"Arroz Redondo (Carrefour)","cat":"Carbohidratos","kcal":349.0,"p":8.0,"c":76.0,"sugar":0.5,"g":1.2,"salt":0.0,"fiber":0,"brand":"","src":"inventario"},{"id":3,"name":"Garbanzos Cocidos (Bote)","cat":"Carbohidratos","kcal":97.0,"p":5.7,"c":12.0,"sugar":0.4,"g":1.9,"salt":0.0,"fiber":0,"brand":"","src":"inventario"},{"id":4,"name":"Alubias Blancas (Bote)","cat":"Carbohidratos","kcal":82.0,"p":6.4,"c":11.0,"sugar":0.4,"g":0.7,"salt":0.0,"fiber":0,"brand":"","src":"inventario"},{"id":5,"name":"Lentejas Cocidas (Bote)","cat":"Carbohidratos","kcal":88.0,"p":6.6,"c":13.0,"sugar":0.5,"g":0.6,"salt":0.7,"fiber":0,"brand":"","src":"inventario"},{"id":6,"name":"Mezcla 4 Quesos Rallado (Carrefour)","cat":"Lácteos","kcal":376.0,"p":25.0,"c":1.6,"sugar":1.0,"g":30.0,"salt":1.4,"fiber":0,"brand":"","src":"inventario"},{"id":7,"name":"Mozzarella Rallada (Carrefour)","cat":"Lácteos","kcal":299.0,"p":25.0,"c":2.6,"sugar":1.0,"g":21.0,"salt":1.3,"fiber":0,"brand":"","src":"inventario"},{"id":8,"name":"Queso Cottage (Carrefour)","cat":"Lácteos","kcal":68.0,"p":12.3,"c":4.5,"sugar":3.5,"g":0.1,"salt":0.6,"fiber":0,"brand":"","src":"inventario"},{"id":9,"name":"Queso de untar Light (Carrefour)","cat":"Lácteos","kcal":141.0,"p":6.9,"c":3.0,"sugar":3.0,"g":11.0,"salt":0.7,"fiber":0,"brand":"","src":"inventario"},{"id":10,"name":"Yogur Griego Natural (Carrefour)","cat":"Lácteos","kcal":119.0,"p":3.4,"c":3.9,"sugar":3.9,"g":10.0,"salt":0.1,"fiber":0,"brand":"","src":"inventario"},{"id":11,"name":"Yogur Arándanos (Alpro)","cat":"Lácteos","kcal":69.0,"p":3.7,"c":8.1,"sugar":7.9,"g":2.1,"salt":0.2,"fiber":0,"brand":"","src":"inventario"},{"id":12,"name":"Yogur Fresa (Alpro)","cat":"Lácteos","kcal":68.0,"p":3.7,"c":8.1,"sugar":7.9,"g":2.1,"salt":0.2,"fiber":0,"brand":"","src":"inventario"},{"id":13,"name":"Proteína en polvo (Chocolate HSN)","cat":"Proteínas","kcal":362.0,"p":78.0,"c":6.2,"sugar":5.0,"g":3.3,"salt":0.8,"fiber":0,"brand":"","src":"inventario"},{"id":14,"name":"Soja Texturizada (Esgir)","cat":"Proteínas","kcal":356.0,"p":47.0,"c":29.0,"sugar":6.7,"g":4.8,"salt":0.0,"fiber":0,"brand":"","src":"inventario"},{"id":15,"name":"Vuna (Garden Gourmet)","cat":"Proteínas","kcal":279.0,"p":22.6,"c":1.7,"sugar":0.0,"g":19.9,"salt":0.9,"fiber":0,"brand":"","src":"inventario"},{"id":16,"name":"Frankfurt Veganas (Better Balance)","cat":"Proteínas","kcal":168.0,"p":9.0,"c":5.4,"sugar":1.9,"g":11.0,"salt":1.5,"fiber":0,"brand":"","src":"inventario"},{"id":17,"name":"Tofu Firme (Carrefour)","cat":"Proteínas","kcal":129.0,"p":13.0,"c":1.8,"sugar":0.5,"g":7.5,"salt":0.2,"fiber":0,"brand":"","src":"inventario"},{"id":18,"name":"Claras de Huevo Pasteurizadas","cat":"Proteínas","kcal":46.0,"p":9.7,"c":0.7,"sugar":0.5,"g":0.5,"salt":0.4,"fiber":0,"brand":"","src":"inventario"},{"id":19,"name":"Sazonador Fajitas (Carrefour)","cat":"Otros","kcal":305.0,"p":6.8,"c":64.0,"sugar":55.0,"g":1.4,"salt":19.5,"fiber":0,"brand":"","src":"inventario"},{"id":20,"name":"Ketchup (Heinz)","cat":"Otros","kcal":102.0,"p":1.2,"c":23.2,"sugar":22.8,"g":0.1,"salt":1.8,"fiber":0,"brand":"","src":"inventario"},{"id":21,"name":"Tomate Frito (Carrefour)","cat":"Otros","kcal":73.0,"p":1.2,"c":8.9,"sugar":6.5,"g":0.9,"salt":0.1,"fiber":0,"brand":"","src":"inventario"},{"id":22,"name":"Mayonesa (Carrefour)","cat":"Otros","kcal":653.0,"p":0.8,"c":1.6,"sugar":1.3,"g":71.0,"salt":1.0,"fiber":0,"brand":"","src":"inventario"},{"id":23,"name":"Salsa Barbacoa (Heinz)","cat":"Otros","kcal":138.0,"p":0.9,"c":32.0,"sugar":29.0,"g":0.1,"salt":1.2,"fiber":0,"brand":"","src":"inventario"},{"id":24,"name":"Salsa Picante (Carrefour)","cat":"Otros","kcal":66.0,"p":1.1,"c":15.0,"sugar":13.0,"g":0.0,"salt":1.7,"fiber":0,"brand":"","src":"inventario"},{"id":25,"name":"Azúcar Blanco (Carrefour)","cat":"Otros","kcal":400.0,"p":0.0,"c":100.0,"sugar":100.0,"g":0.0,"salt":0.0,"fiber":0,"brand":"","src":"inventario"},{"id":26,"name":"Champiñones Laminados (Carrefour)","cat":"Verduras","kcal":14.0,"p":1.9,"c":0.5,"sugar":0.5,"g":0.5,"salt":0.7,"fiber":0,"brand":"","src":"inventario"},{"id":27,"name":"Espárragos Blancos (Carrefour)","cat":"Verduras","kcal":18.0,"p":1.1,"c":1.8,"sugar":1.5,"g":0.5,"salt":0.8,"fiber":0,"brand":"","src":"inventario"},{"id":28,"name":"Pimientos del Piquillo (Carrefour)","cat":"Verduras","kcal":41.0,"p":1.2,"c":6.5,"sugar":4.8,"g":1.1,"salt":0.7,"fiber":0,"brand":"","src":"inventario"},{"id":29,"name":"Judías Verdes (Bote)","cat":"Verduras","kcal":16.0,"p":0.7,"c":2.6,"sugar":1.1,"g":0.0,"salt":0.7,"fiber":0,"brand":"","src":"inventario"},{"id":30,"name":"Acelgas (Bote)","cat":"Verduras","kcal":12.0,"p":0.9,"c":1.2,"sugar":0.5,"g":0.0,"salt":0.3,"fiber":0,"brand":"","src":"inventario"},{"id":31,"name":"Cardo (Bote)","cat":"Verduras","kcal":13.0,"p":0.6,"c":1.5,"sugar":0.5,"g":0.5,"salt":0.8,"fiber":0,"brand":"","src":"inventario"},{"id":32,"name":"Caldo de Verduras Pastilla (Carrefour)","cat":"Verduras","kcal":4.0,"p":0.5,"c":0.5,"sugar":0.5,"g":0.5,"salt":1.0,"fiber":0,"brand":"","src":"inventario"},{"id":33,"name":"Harina","cat":"Carbohidratos","kcal":336.0,"p":10.0,"c":72.0,"sugar":1.6,"g":0.5,"salt":0.0,"fiber":0,"brand":"","src":"inventario"},{"id":34,"name":"Pan rallado","cat":"Carbohidratos","kcal":343.0,"p":12.0,"c":67.0,"sugar":5.3,"g":1.9,"salt":0.9,"fiber":0,"brand":"","src":"inventario"},{"id":35,"name":"Cous cous","cat":"Carbohidratos","kcal":353.0,"p":13.0,"c":69.0,"sugar":2.4,"g":1.8,"salt":0.0,"fiber":0,"brand":"","src":"inventario"},{"id":36,"name":"Quinoa","cat":"Carbohidratos","kcal":357.0,"p":14.0,"c":58.0,"sugar":2.7,"g":6.1,"salt":0.0,"fiber":0,"brand":"","src":"inventario"},{"id":37,"name":"Aceite de coco","cat":"Grasas","kcal":900.0,"p":0.0,"c":0.0,"sugar":0.0,"g":95.0,"salt":0.0,"fiber":0,"brand":"","src":"inventario"},{"id":38,"name":"Crema de cacahuete","cat":"Grasas","kcal":607.0,"p":28.2,"c":13.2,"sugar":3.5,"g":47.2,"salt":0.0,"fiber":0,"brand":"","src":"inventario"},{"id":39,"name":"Crema de cacao","cat":"Otros","kcal":535.0,"p":4.5,"c":58.0,"sugar":57.0,"g":31.0,"salt":0.1,"fiber":0,"brand":"","src":"inventario"},{"id":40,"name":"Cacao en polvo","cat":"Otros","kcal":343.0,"p":22.0,"c":19.9,"sugar":1.2,"g":11.0,"salt":0.1,"fiber":0,"brand":"","src":"inventario"},{"id":41,"name":"Chufa","cat":"Grasas","kcal":431.6,"p":7.5,"c":42.5,"sugar":11.4,"g":27.4,"salt":0,"fiber":0,"brand":"","src":"inventario"},{"id":42,"name":"Proteina de guisante","cat":"Proteínas","kcal":347.0,"p":50.0,"c":17.0,"sugar":2.2,"g":5.0,"salt":0.1,"fiber":0,"brand":"","src":"inventario"},{"id":43,"name":"Gluten de trigo","cat":"Proteínas","kcal":403.0,"p":80.0,"c":9.0,"sugar":1.0,"g":5.0,"salt":0.1,"fiber":0,"brand":"","src":"inventario"},{"id":44,"name":"Datil Deshuesado","cat":"Frutas","kcal":282.0,"p":2.5,"c":75.0,"sugar":63.0,"g":0.4,"salt":0.0,"fiber":0,"brand":"","src":"inventario"},{"id":45,"name":"Cacahuetes","cat":"Grasas","kcal":615.0,"p":29.0,"c":6.2,"sugar":4.5,"g":50.0,"salt":0.1,"fiber":0,"brand":"","src":"inventario"},{"id":46,"name":"Nueces","cat":"Grasas","kcal":686.0,"p":16.0,"c":5.3,"sugar":3.5,"g":65.0,"salt":0.1,"fiber":0,"brand":"","src":"inventario"},{"id":47,"name":"Pasas","cat":"Frutas","kcal":303.0,"p":2.9,"c":69.0,"sugar":67.0,"g":0.8,"salt":0.0,"fiber":0,"brand":"","src":"inventario"},{"id":48,"name":"Aceite de Oliva virgen Extra","cat":"Grasas","kcal":900.0,"p":0.0,"c":0.0,"sugar":0.0,"g":100.0,"salt":0.0,"fiber":0,"brand":"","src":"inventario"},{"id":49,"name":"Aceite de girasol","cat":"Grasas","kcal":826.0,"p":0.0,"c":0.0,"sugar":0.0,"g":92.0,"salt":0.0,"fiber":0,"brand":"","src":"inventario"},{"id":50,"name":"Caldo de Verduras Litro (Carrefour)","cat":"Otros","kcal":8.0,"p":0.3,"c":1.3,"sugar":0.0,"g":0.0,"salt":0.7,"fiber":0,"brand":"","src":"inventario"},{"id":51,"name":"Leche de soja","cat":"Lácteos","kcal":36.0,"p":3.0,"c":2.0,"sugar":2.0,"g":1.6,"salt":0.1,"fiber":0,"brand":"","src":"inventario"},{"id":52,"name":"Avena","cat":"Carbohidratos","kcal":372.0,"p":14.0,"c":59.0,"sugar":0.7,"g":7.0,"salt":0.0,"fiber":0,"brand":"","src":"inventario"},{"id":53,"name":"Harina de avena","cat":"Carbohidratos","kcal":369.0,"p":12.0,"c":62.0,"sugar":1.3,"g":5.2,"salt":0.0,"fiber":0,"brand":"","src":"inventario"},{"id":54,"name":"Pepinillos","cat":"Verduras","kcal":18.0,"p":1.2,"c":1.8,"sugar":0.5,"g":0.0,"salt":1.6,"fiber":0,"brand":"","src":"inventario"},{"id":55,"name":"Remolacha","cat":"Frutas","kcal":56.0,"p":1.5,"c":10.0,"sugar":8.4,"g":0.0,"salt":0.5,"fiber":0,"brand":"","src":"inventario"},{"id":56,"name":"Olivas","cat":"Grasas","kcal":172.0,"p":1.0,"c":0.0,"sugar":0.0,"g":18.0,"salt":3.2,"fiber":0,"brand":"","src":"inventario"},{"id":57,"name":"Maiz","cat":"Verduras","kcal":323.0,"p":2.4,"c":13.0,"sugar":6.2,"g":1.2,"salt":0.3,"fiber":0,"brand":"","src":"inventario"},{"id":58,"name":"Pam payes","cat":"Carbohidratos","kcal":233.0,"p":7.4,"c":47.0,"sugar":3.1,"g":1.1,"salt":1.2,"fiber":0,"brand":"","src":"inventario"},{"id":59,"name":"Pan molde","cat":"Carbohidratos","kcal":252.0,"p":9.8,"c":45.0,"sugar":3.9,"g":3.0,"salt":1.1,"fiber":0,"brand":"","src":"inventario"},{"id":60,"name":"Cereales Copos de maiz","cat":"Verduras","kcal":373.0,"p":8.3,"c":80.0,"sugar":1.3,"g":1.2,"salt":2.7,"fiber":0,"brand":"","src":"inventario"},{"id":61,"name":"Cereales chocolate","cat":"Carbohidratos","kcal":378.0,"p":9.3,"c":75.0,"sugar":22.0,"g":2.9,"salt":0.2,"fiber":0,"brand":"","src":"inventario"},{"id":62,"name":"Madalenas Valencianas","cat":"Carbohidratos","kcal":435.0,"p":5.5,"c":28.0,"sugar":1.3,"g":22.0,"salt":0.8,"fiber":0,"brand":"","src":"inventario"},{"id":63,"name":"Cruasanes bolsa","cat":"Carbohidratos","kcal":376.0,"p":7.7,"c":12.0,"sugar":2.6,"g":16.0,"salt":1.1,"fiber":0,"brand":"","src":"inventario"},{"id":64,"name":"Tortitas de arroz","cat":"Carbohidratos","kcal":389.0,"p":8.0,"c":83.0,"sugar":0.8,"g":2.1,"salt":1.1,"fiber":0,"brand":"","src":"inventario"},{"id":65,"name":"Nachos","cat":"Carbohidratos","kcal":524.0,"p":7.7,"c":61.0,"sugar":2.2,"g":26.0,"salt":0.8,"fiber":0,"brand":"","src":"inventario"},{"id":66,"name":"Patatas bolsa light","cat":"Verduras","kcal":454.0,"p":2.6,"c":71.0,"sugar":1.8,"g":17.0,"salt":1.9,"fiber":0,"brand":"","src":"inventario"},{"id":67,"name":"Doritos","cat":"Carbohidratos","kcal":514.0,"p":5.4,"c":57.0,"sugar":2.6,"g":28.0,"salt":1.0,"fiber":0,"brand":"","src":"inventario"},{"id":68,"name":"Galletitas saladas","cat":"Carbohidratos","kcal":462.0,"p":7.6,"c":63.0,"sugar":10.0,"g":19.0,"salt":2.0,"fiber":0,"brand":"","src":"inventario"},{"id":69,"name":"Pan tostado","cat":"Carbohidratos","kcal":389.0,"p":11.0,"c":73.0,"sugar":8.0,"g":4.8,"salt":1.2,"fiber":0,"brand":"","src":"inventario"},{"id":70,"name":"Galletas cookies","cat":"Carbohidratos","kcal":484.0,"p":5.8,"c":61.0,"sugar":32.0,"g":23.0,"salt":0.6,"fiber":0,"brand":"","src":"inventario"},{"id":71,"name":"Galletas oreo","cat":"Carbohidratos","kcal":473.0,"p":5.0,"c":69.0,"sugar":31.0,"g":19.0,"salt":1.0,"fiber":0,"brand":"","src":"inventario"},{"id":72,"name":"Galletas Speculus","cat":"Carbohidratos","kcal":487.0,"p":5.0,"c":74.0,"sugar":34.0,"g":18.0,"salt":0.8,"fiber":0,"brand":"","src":"inventario"},{"id":73,"name":"Galletas María","cat":"Carbohidratos","kcal":458.0,"p":5.7,"c":74.0,"sugar":20.0,"g":15.0,"salt":0.7,"fiber":0,"brand":"","src":"inventario"},{"id":74,"name":"Patatas bolsa onduladas","cat":"Verduras","kcal":553.0,"p":6.6,"c":49.0,"sugar":0.5,"g":36.0,"salt":0.9,"fiber":0,"brand":"","src":"inventario"},{"id":75,"name":"Tortitas trigo (Fajita)","cat":"Carbohidratos","kcal":292.0,"p":9.7,"c":42.0,"sugar":1.9,"g":7.5,"salt":0.9,"fiber":0,"brand":"","src":"inventario"},{"id":76,"name":"Pasta mormal","cat":"Carbohidratos","kcal":344.0,"p":12.0,"c":68.0,"sugar":3.5,"g":2.0,"salt":0.0,"fiber":0,"brand":"","src":"inventario"},{"id":77,"name":"Galletas barquillo","cat":"Carbohidratos","kcal":357.0,"p":9.0,"c":66.6,"sugar":0.1,"g":4.0,"salt":0.6,"fiber":0,"brand":"","src":"inventario"},{"id":78,"name":"Chocolate negro dolca","cat":"Carbohidratos","kcal":515.0,"p":5.7,"c":58.4,"sugar":54.6,"g":27.2,"salt":0.0,"fiber":0,"brand":"","src":"inventario"},{"id":79,"name":"Frutos rojos congelados","cat":"Frutas","kcal":51.0,"p":1.3,"c":8.0,"sugar":7.5,"g":0.6,"salt":0.0,"fiber":0,"brand":"","src":"inventario"},{"id":80,"name":"Col congelada","cat":"Verduras","kcal":19.0,"p":1.6,"c":2.1,"sugar":1.9,"g":0.0,"salt":0.1,"fiber":0,"brand":"","src":"inventario"},{"id":81,"name":"Espinaca congelada","cat":"Verduras","kcal":17.0,"p":2.4,"c":0.8,"sugar":0.5,"g":0.0,"salt":0.2,"fiber":0,"brand":"","src":"inventario"},{"id":82,"name":"Guisantes congelados","cat":"Verduras","kcal":92.0,"p":6.1,"c":9.1,"sugar":3.0,"g":1.7,"salt":0.0,"fiber":0,"brand":"","src":"inventario"},{"id":83,"name":"Patatas bote","cat":"Verduras","kcal":57.0,"p":1.2,"c":12.0,"sugar":0.5,"g":0.5,"salt":0.9,"fiber":0,"brand":"","src":"inventario"},{"id":84,"name":"Zanahoria rallada","cat":"Verduras","kcal":28.0,"p":0.5,"c":4.4,"sugar":3.9,"g":0.3,"salt":1.0,"fiber":0,"brand":"","src":"inventario"},{"id":85,"name":"Pimientos del Piquillo (Carrefour)","cat":"Verduras","kcal":30.0,"p":1.5,"c":5.4,"sugar":4.5,"g":0.0,"salt":0.4,"fiber":0,"brand":"","src":"inventario"},{"id":86,"name":"Nata cocinar","cat":"Grasas","kcal":164.0,"p":2.8,"c":4.3,"sugar":3.9,"g":15.0,"salt":0.0,"fiber":0,"brand":"","src":"inventario"},{"id":87,"name":"Salsa fajitas","cat":"Otros","kcal":42.0,"p":1.0,"c":8.5,"sugar":4.5,"g":0.0,"salt":2.6,"fiber":0,"brand":"","src":"inventario"},{"id":88,"name":"Tomate triturado","cat":"Verduras","kcal":26.0,"p":1.1,"c":5.1,"sugar":2.3,"g":0.5,"salt":0.2,"fiber":0,"brand":"","src":"inventario"},{"id":89,"name":"Mermelada fresa light","cat":"Otros","kcal":45.0,"p":0.0,"c":12.0,"sugar":3.8,"g":0.0,"salt":0.0,"fiber":0,"brand":"","src":"inventario"},{"id":90,"name":"Yogures Pera y fresa","cat":"Lácteos","kcal":69.0,"p":3.6,"c":8.3,"sugar":8.1,"g":2.1,"salt":0.1,"fiber":0,"brand":"","src":"inventario"},{"id":91,"name":"Yogures Piña y maracuya","cat":"Lácteos","kcal":76.0,"p":3.6,"c":9.7,"sugar":9.6,"g":2.1,"salt":0.2,"fiber":0,"brand":"","src":"inventario"},{"id":92,"name":"Yuka congelada","cat":"Verduras","kcal":150.0,"p":4.2,"c":33.0,"sugar":0.1,"g":0.8,"salt":0.1,"fiber":0,"brand":"","src":"inventario"},{"id":93,"name":"Salsa de soja","cat":"Otros","kcal":72.0,"p":4.8,"c":9.2,"sugar":3.9,"g":0.0,"salt":16.9,"fiber":0,"brand":"","src":"inventario"},{"id":94,"name":"Margarina","cat":"Grasas","kcal":495.0,"p":0.5,"c":0.5,"sugar":0.5,"g":55.0,"salt":0.5,"fiber":0,"brand":"","src":"inventario"},{"id":95,"name":"salsa yogur","cat":"Lácteos","kcal":257.0,"p":0.8,"c":8.7,"sugar":8.3,"g":23.9,"salt":1.0,"fiber":0,"brand":"","src":"inventario"},{"id":96,"name":"Maiz palomitas","cat":"Verduras","kcal":357.0,"p":8.4,"c":71.0,"sugar":1.0,"g":3.6,"salt":0.7,"fiber":0,"brand":"","src":"inventario"},{"id":97,"name":"Mermelada naranja","cat":"Otros","kcal":189.0,"p":0.7,"c":46.0,"sugar":41.0,"g":0.5,"salt":0.1,"fiber":0,"brand":"","src":"inventario"},{"id":98,"name":"Yogur Chocolate (Alpro)","cat":"Lácteos","kcal":74,"p":3.9,"c":9.6,"sugar":8.5,"g":2.3,"salt":0.16,"fiber":0.9,"brand":"Alpro","src":"buscado","note":"VERIFICAR etiqueta"},{"id":99,"name":"Huevos de Corral (Monegros)","cat":"Proteínas","kcal":143,"p":12.6,"c":0.7,"sugar":0.4,"g":9.5,"salt":0.35,"fiber":0,"brand":"Monegros","src":"buscado","note":"VERIFICAR: por 100g; 1 huevo M~55g"},{"id":100,"name":"Plátano/Banana","cat":"Frutas","kcal":89,"p":1.1,"c":23,"sugar":12,"g":0.3,"salt":0,"fiber":2.6,"brand":"","src":"buscado","note":""},{"id":101,"name":"Manzana","cat":"Frutas","kcal":52,"p":0.3,"c":14,"sugar":10,"g":0.2,"salt":0,"fiber":2.4,"brand":"","src":"buscado","note":""},{"id":102,"name":"Kiwi","cat":"Frutas","kcal":61,"p":1.1,"c":15,"sugar":9,"g":0.5,"salt":0,"fiber":3,"brand":"","src":"buscado","note":""},{"id":103,"name":"Pera","cat":"Frutas","kcal":57,"p":0.4,"c":15,"sugar":10,"g":0.1,"salt":0,"fiber":3.1,"brand":"","src":"buscado","note":""},{"id":104,"name":"Cerezas","cat":"Frutas","kcal":63,"p":1,"c":16,"sugar":13,"g":0.2,"salt":0,"fiber":2.1,"brand":"","src":"buscado","note":""},{"id":105,"name":"Piña","cat":"Frutas","kcal":50,"p":0.5,"c":13,"sugar":10,"g":0.1,"salt":0,"fiber":1.4,"brand":"","src":"buscado","note":""},{"id":106,"name":"Uva","cat":"Frutas","kcal":69,"p":0.7,"c":18,"sugar":16,"g":0.2,"salt":0,"fiber":0.9,"brand":"","src":"buscado","note":""},{"id":107,"name":"Cebolla","cat":"Verduras","kcal":40,"p":1.1,"c":9,"sugar":4.2,"g":0.1,"salt":0,"fiber":1.7,"brand":"","src":"buscado","note":""},{"id":108,"name":"Pimiento","cat":"Verduras","kcal":31,"p":1,"c":6,"sugar":4.2,"g":0.3,"salt":0,"fiber":2.1,"brand":"","src":"buscado","note":""},{"id":109,"name":"Lechuga","cat":"Verduras","kcal":15,"p":1.4,"c":2.9,"sugar":0.8,"g":0.2,"salt":0,"fiber":1.3,"brand":"","src":"buscado","note":""},{"id":110,"name":"Canónigos","cat":"Verduras","kcal":21,"p":2.5,"c":1.1,"sugar":0,"g":0.4,"salt":0.2,"fiber":1.8,"brand":"","src":"buscado","note":""},{"id":111,"name":"Brócoli","cat":"Verduras","kcal":34,"p":2.8,"c":7,"sugar":1.7,"g":0.4,"salt":0,"fiber":2.6,"brand":"","src":"buscado","note":""},{"id":112,"name":"Col","cat":"Verduras","kcal":25,"p":1.3,"c":6,"sugar":3.2,"g":0.1,"salt":0,"fiber":2.5,"brand":"","src":"buscado","note":""},{"id":113,"name":"Pepino","cat":"Verduras","kcal":15,"p":0.7,"c":3.6,"sugar":1.7,"g":0.1,"salt":0,"fiber":0.5,"brand":"","src":"buscado","note":""},{"id":114,"name":"Calabacín","cat":"Verduras","kcal":17,"p":1.2,"c":3.1,"sugar":2.5,"g":0.3,"salt":0,"fiber":1,"brand":"","src":"buscado","note":""},{"id":115,"name":"Patata (cruda)","cat":"Verduras","kcal":77,"p":2,"c":17,"sugar":0.8,"g":0.1,"salt":0,"fiber":2.2,"brand":"","src":"buscado","note":""},{"id":116,"name":"Calabaza","cat":"Verduras","kcal":26,"p":1,"c":6.5,"sugar":2.8,"g":0.1,"salt":0,"fiber":0.5,"brand":"","src":"buscado","note":""},{"id":117,"name":"ColaCao","cat":"Otros","kcal":380,"p":4.5,"c":87,"sugar":75,"g":1.5,"salt":0.3,"fiber":3.5,"brand":"ColaCao","src":"buscado","note":"VERIFICAR: polvo en seco"},{"id":118,"name":"Seitán","cat":"Proteínas","kcal":219,"p":35,"c":14.2,"sugar":0,"g":2.3,"salt":0,"fiber":1,"brand":"","src":"buscado","note":""},{"id":119,"name":"Huevo entero (M)","cat":"Proteínas","kcal":143,"p":12.6,"c":0.7,"sugar":0.4,"g":9.5,"salt":0.35,"fiber":0,"brand":"","src":"buscado","note":""},{"id":120,"name":"Queso Feta","cat":"Lácteos","kcal":264,"p":14,"c":4,"sugar":4,"g":21,"salt":1.8,"fiber":0,"brand":"","src":"buscado","note":""},{"id":121,"name":"Aguacate","cat":"Grasas","kcal":160,"p":2,"c":1.8,"sugar":0.7,"g":15,"salt":0,"fiber":6.7,"brand":"","src":"buscado","note":""},{"id":122,"name":"Hummus","cat":"Otros","kcal":180,"p":5.5,"c":10,"sugar":0.5,"g":12,"salt":0,"fiber":5,"brand":"","src":"buscado","note":""},{"id":123,"name":"Pisto/Fritada","cat":"Verduras","kcal":72,"p":1.5,"c":7,"sugar":5,"g":4,"salt":0.4,"fiber":2,"brand":"","src":"buscado","note":"casero aprox."},{"id":124,"name":"Café con leche","cat":"Bebidas","kcal":58,"p":4.8,"c":3.6,"g":2.4,"sugar":0,"salt":0,"fiber":0,"brand":"","src":"usuario","note":""},{"id":125,"name":"Sal","cat":"Otros","kcal":0,"p":0,"c":0,"g":0,"sugar":0,"salt":100,"fiber":0,"brand":"","src":"usuario","note":""},{"id":126,"name":"Tomate en rama","cat":"Verduras","kcal":20,"p":1,"c":3.5,"g":0.2,"sugar":0,"salt":0,"fiber":0,"brand":"","src":"usuario","note":""},{"id":127,"name":"Azúcar","cat":"Otros","kcal":400,"p":0,"c":100,"g":0,"sugar":100,"salt":0,"fiber":0,"brand":"","src":"usuario","note":""},{"id":128,"name":"Brotes de soja","cat":"Verduras","kcal":37,"p":1.7,"c":5.6,"g":0,"sugar":4.7,"salt":0,"fiber":0,"brand":"","src":"usuario","note":""},{"id":129,"name":"Dátiles deshuesados","cat":"Frutas","kcal":282,"p":2.5,"c":75,"g":0.4,"sugar":63,"salt":0,"fiber":0,"brand":"","src":"usuario","note":""}];
+const SEED_RECIPES = [{"name":"🌅 Porridge (favorito)","servings":1,"ingredients":[{"fid":51,"grams":100},{"fid":52,"grams":30},{"fid":13,"grams":30},{"fid":102,"grams":70},{"fid":101,"grams":75}],"id":1,"desc":"Del plan dieta verano"},{"name":"🌅 Griego & Plátano","servings":1,"ingredients":[{"fid":10,"grams":300},{"fid":52,"grams":40},{"fid":100,"grams":120},{"fid":46,"grams":10}],"id":2,"desc":"Del plan dieta verano"},{"name":"🌅 Huevos con Pan","servings":1,"ingredients":[{"fid":119,"grams":110},{"fid":58,"grams":80},{"fid":88,"grams":100},{"fid":48,"grams":5}],"id":3,"desc":"Del plan dieta verano"},{"name":"☀️ Seitán & Arroz","servings":1,"ingredients":[{"fid":118,"grams":180},{"fid":2,"grams":70},{"fid":114,"grams":200},{"fid":48,"grams":10}],"id":4,"desc":"Del plan dieta verano"},{"name":"☀️ Tofu & Patata","servings":1,"ingredients":[{"fid":17,"grams":250},{"fid":115,"grams":300},{"fid":114,"grams":100},{"fid":48,"grams":15}],"id":5,"desc":"Del plan dieta verano"},{"name":"☀️ Garbanzos & Arroz","servings":1,"ingredients":[{"fid":3,"grams":250},{"fid":2,"grams":60},{"fid":114,"grams":200},{"fid":48,"grams":10}],"id":6,"desc":"Del plan dieta verano"},{"name":"☀️ Soja Text. & Quinoa","servings":1,"ingredients":[{"fid":14,"grams":70},{"fid":36,"grams":70},{"fid":114,"grams":100},{"fid":48,"grams":5}],"id":7,"desc":"Del plan dieta verano"},{"name":"☀️🥗 Ensalada de Lentejas","servings":1,"ingredients":[{"fid":5,"grams":250},{"fid":120,"grams":40},{"fid":48,"grams":15}],"id":8,"desc":"Del plan dieta verano"},{"name":"☀️🥗 Ensalada Pasta","servings":1,"ingredients":[{"fid":1,"grams":80},{"fid":118,"grams":150},{"fid":48,"grams":10}],"id":9,"desc":"Del plan dieta verano"},{"name":"☀️🥗 Ensalada Garbanzos","servings":1,"ingredients":[{"fid":3,"grams":200},{"fid":121,"grams":50},{"fid":48,"grams":10}],"id":10,"desc":"Del plan dieta verano"},{"name":"☀️ Patata Airfry & Seitán","servings":1,"ingredients":[{"fid":115,"grams":300},{"fid":118,"grams":150},{"fid":114,"grams":150},{"fid":48,"grams":10}],"id":11,"desc":"Del plan dieta verano"},{"name":"☀️ Pasta, Tomate & Seitán","servings":1,"ingredients":[{"fid":1,"grams":90},{"fid":21,"grams":150},{"fid":118,"grams":100},{"fid":48,"grams":8}],"id":12,"desc":"Del plan dieta verano"},{"name":"☀️ Fritada & Seitán","servings":1,"ingredients":[{"fid":123,"grams":250},{"fid":118,"grams":100},{"fid":58,"grams":60},{"fid":48,"grams":12}],"id":13,"desc":"Del plan dieta verano"},{"name":"🍎 Brownie Micro (favorito)","servings":1,"ingredients":[{"fid":100,"grams":90},{"fid":119,"grams":55},{"fid":52,"grams":30},{"fid":13,"grams":30},{"fid":89,"grams":20}],"id":14,"desc":"Del plan dieta verano"},{"name":"🍎 Yogur & Frutos Secos","servings":1,"ingredients":[{"fid":10,"grams":200},{"fid":46,"grams":20}],"id":15,"desc":"Del plan dieta verano"},{"name":"🍎 Hummus & Tostadas","servings":1,"ingredients":[{"fid":122,"grams":60},{"fid":58,"grams":60}],"id":16,"desc":"Del plan dieta verano"},{"name":"🌙 Huevos & Patata","servings":1,"ingredients":[{"fid":119,"grams":165},{"fid":115,"grams":200},{"fid":114,"grams":150},{"fid":48,"grams":10}],"id":17,"desc":"Del plan dieta verano"},{"name":"🌙 Tofu & Pan","servings":1,"ingredients":[{"fid":17,"grams":200},{"fid":114,"grams":150},{"fid":58,"grams":80},{"fid":48,"grams":10}],"id":18,"desc":"Del plan dieta verano"},{"name":"🌙 Seitán & Patata","servings":1,"ingredients":[{"fid":118,"grams":180},{"fid":115,"grams":150},{"fid":114,"grams":150},{"fid":48,"grams":10}],"id":19,"desc":"Del plan dieta verano"},{"name":"🌙🥗 Gazpacho + Seitán","servings":1,"ingredients":[{"fid":88,"grams":300},{"fid":118,"grams":180},{"fid":58,"grams":60},{"fid":48,"grams":5}],"id":20,"desc":"Del plan dieta verano"},{"id":21,"name":"🥗 Ensalada clásica","desc":"Receta del usuario","servings":2,"ingredients":[{"fid":110,"grams":50},{"fid":57,"grams":60},{"fid":107,"grams":50},{"fid":84,"grams":45},{"fid":56,"grams":60},{"fid":54,"grams":22},{"fid":15,"grams":30},{"fid":48,"grams":10},{"fid":125,"grams":2}]},{"id":22,"name":"🍪 Galletas saludables","desc":"Receta del usuario","servings":16,"ingredients":[{"fid":41,"grams":150},{"fid":52,"grams":110},{"fid":33,"grams":90},{"fid":49,"grams":50},{"fid":129,"grams":200}]}];
+
+// ---------- Storage ----------
+const DB = {
+  load(k,def){ try{const v=localStorage.getItem('nc_'+k);return v?JSON.parse(v):def;}catch(e){return def;} },
+  save(k,v){ try{localStorage.setItem('nc_'+k,JSON.stringify(v));return true;}catch(e){console.warn('DB.save falló para',k,e);return false;} }
+};
+let foods, recipes, log, goals, weights;
+try {
+  foods = DB.load('foods', null);
+  if(!foods || !Array.isArray(foods)){ foods = SEED_FOODS.map(f=>({...f})); DB.save('foods',foods); }
+  recipes = DB.load('recipes', null);
+  if(recipes===null || !Array.isArray(recipes)){ recipes = SEED_RECIPES.map(r=>JSON.parse(JSON.stringify(r))); DB.save('recipes',recipes); }
+  log = DB.load('log', {});      // { 'YYYY-MM-DD': { desayuno:[], comida:[], merienda:[], cena:[], snack:[] } }
+  if(typeof log!=='object'||log===null) log={};
+  goals = DB.load('goals', {kcal:1900,p:140,g:62,c:180,salt:6});
+  if(typeof goals!=='object'||goals===null) goals={kcal:1900,p:140,g:62,c:180,salt:6};
+  weights = DB.load('weights', {}); // {date: kg}
+  if(typeof weights!=='object'||weights===null) weights={};
+} catch(initErr) {
+  console.error('Error al inicializar datos. Usando valores por defecto:', initErr);
+  foods = SEED_FOODS.map(f=>({...f}));
+  recipes = SEED_RECIPES.map(r=>JSON.parse(JSON.stringify(r)));
+  log = {}; goals = {kcal:1900,p:140,g:62,c:180,salt:6}; weights = {};
+}
+
+if(goals.salt===undefined) goals.salt=6;
+
+// Migración: las versiones antiguas guardaban fechas en UTC, lo que podía hacer
+// que un registro del 27/05 a las 23:00 (España) apareciera como 28/05. No reescribimos
+// las claves (sería arriesgado), pero al menos las hacemos visibles en Stats si el
+// gráfico de 7 días las pasa por alto. Stats ahora busca registros con clave UTC vecina.
+let curDate = new Date();
+let curView = 'diary';
+const MEALS = [['desayuno','🌅 Desayuno'],['comida','☀️ Comida'],['merienda','🌤️ Merienda'],['cena','🌙 Cena'],['snack','🍎 Snacks']];
+const CATS = ['Proteínas','Carbohidratos','Frutas','Verduras','Lácteos','Grasas','Bebidas','Otros'];
+const CATCOLORS = {'Proteínas':'#ff7a3d','Carbohidratos':'#3dd6f0','Frutas':'#f06ba8','Verduras':'#5fd97a','Lácteos':'#a78bfa','Grasas':'#f5d442','Bebidas':'#3dd6f0','Otros':'#8888a0'};
+
+function dkey(d){
+  // Fecha LOCAL en formato YYYY-MM-DD (no UTC, para que el día coincida con la zona horaria del usuario)
+  const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+function fmtDate(d){
+  const t=new Date(); t.setHours(0,0,0,0); const c=new Date(d); c.setHours(0,0,0,0);
+  const diff=Math.round((c-t)/86400000);
+  if(diff===0)return 'Hoy'; if(diff===-1)return 'Ayer'; if(diff===1)return 'Mañana';
+  return c.toLocaleDateString('es-ES',{day:'numeric',month:'short'});
+}
+function getDay(){
+  const k=dkey(curDate);
+  if(!log[k])log[k]={desayuno:[],comida:[],merienda:[],cena:[],snack:[]};
+  // migrate older days that don't have merienda yet
+  if(!log[k].merienda)log[k].merienda=[];
+  return log[k];
+}
+function nextId(){ return Math.max(0,...foods.map(f=>f.id))+1; }
+function toast(msg){ try{const t=document.getElementById('toast');if(!t)return;t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800);}catch(e){console.warn('toast:',msg);} }
+
+// compute macros for a logged entry (food ref + grams, or recipe ref + servings)
+function entryMacros(e){
+  if(e.type==='recipe'){
+    const r=recipes.find(x=>x.id===e.rid); if(!r)return{kcal:0,p:0,g:0,c:0,salt:0};
+    const per=recipeMacros(r); const s=e.serv||1;
+    return {kcal:per.kcal/r.servings*s, p:per.p/r.servings*s, g:per.g/r.servings*s, c:per.c/r.servings*s, salt:per.salt/r.servings*s};
+  }
+  const f=foods.find(x=>x.id===e.fid); if(!f)return{kcal:0,p:0,g:0,c:0,salt:0};
+  const m=e.grams/100;
+  return {kcal:f.kcal*m, p:f.p*m, g:f.g*m, c:f.c*m, salt:(f.salt||0)*m};
+}
+function recipeMacros(r){
+  let t={kcal:0,p:0,g:0,c:0,salt:0};
+  r.ingredients.forEach(i=>{ const f=foods.find(x=>x.id===i.fid); if(f){const m=i.grams/100; t.kcal+=f.kcal*m;t.p+=f.p*m;t.g+=f.g*m;t.c+=f.c*m;t.salt+=(f.salt||0)*m;} });
+  return t;
+}
+function dayTotals(){
+  const d=getDay(); let t={kcal:0,p:0,g:0,c:0,salt:0};
+  MEALS.forEach(([mk])=> d[mk].forEach(e=>{const m=entryMacros(e); t.kcal+=m.kcal;t.p+=m.p;t.g+=m.g;t.c+=m.c;t.salt+=m.salt;}));
+  return t;
+}
+
+// ---------- Views ----------
+function switchView(v){
+  curView=v;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.view===v));
+  ['diary','db','recipes','stats'].forEach(x=>document.getElementById('view-'+x).classList.toggle('hidden',x!==v));
+  render();
+}
+function changeDay(n){ curDate.setDate(curDate.getDate()+n); render(); }
+
+function render(){
+  document.getElementById('dateLabel').textContent=fmtDate(curDate);
+  if(curView==='diary')renderDiary();
+  else if(curView==='db')renderDB();
+  else if(curView==='recipes')renderRecipes();
+  else if(curView==='stats')renderStats();
+}
+
+function ringSVG(pct,color){
+  const r=52,c=2*Math.PI*r,off=c*(1-Math.min(pct,1));
+  return `<svg width="120" height="120" style="transform:rotate(-90deg)">
+    <circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--surface2)" stroke-width="9"/>
+    <circle cx="60" cy="60" r="${r}" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round"
+      stroke-dasharray="${c}" stroke-dashoffset="${off}" style="transition:stroke-dashoffset .6s cubic-bezier(.34,1.56,.64,1)"/>
+  </svg>`;
+}
+
+function renderDiary(){
+  const d=getDay(); const t=dayTotals();
+  const pct=t.kcal/goals.kcal;
+  const ringColor = t.kcal>goals.kcal ? 'var(--red)' : t.kcal>=goals.kcal*0.92 ? 'var(--green)' : 'var(--lime)';
+  const remaining=Math.round(goals.kcal-t.kcal);
+
+  const macroRow=(name,val,goal,color,unit)=>{
+    unit=unit||'g';
+    const p=Math.min(100,val/goal*100);
+    return `<div class="mm-row"><div class="mm-top"><span class="mm-name">${name}</span>
+      <span class="mm-val">${unit==='g'&&name==='Sal'?val.toFixed(1):Math.round(val)}<span style="color:var(--faint)">/${goal}${unit}</span></span></div>
+      <div class="mm-track"><div class="mm-fill" style="width:${p}%;background:${color}"></div></div></div>`;
+  };
+  // La sal es un objetivo "no superar": verde si bajo, rojo si por encima
+  const saltColor = t.salt>goals.salt ? 'var(--red)' : 'var(--green)';
+
+  let mealsHtml='';
+  MEALS.forEach(([mk,mlabel])=>{
+    const items=d[mk];
+    let mt=0; items.forEach(e=>mt+=entryMacros(e).kcal);
+    let itemsHtml='';
+    items.forEach((e,idx)=>{
+      const m=entryMacros(e);
+      let name,sub;
+      if(e.type==='recipe'){const r=recipes.find(x=>x.id===e.rid); name=(r?r.name:'Receta')+' 📖'; sub=`${e.serv} ración(es) · P${Math.round(m.p)} G${Math.round(m.g)} C${Math.round(m.c)}`;}
+      else{const f=foods.find(x=>x.id===e.fid); name=f?f.name:'?'; sub=`${e.grams}g · P${Math.round(m.p)} G${Math.round(m.g)} C${Math.round(m.c)}`;}
+      itemsHtml+=`<div class="fitem"><div class="fitem-info"><div class="fitem-name">${name}</div><div class="fitem-sub">${sub}</div></div>
+        <span class="fitem-kcal">${Math.round(m.kcal)}</span>
+        <button class="fitem-del" onclick="delEntry('${mk}',${idx})">✕</button></div>`;
+    });
+    mealsHtml+=`<div class="meal">
+      <div class="meal-head ${items.length?'':'collapsed'}">
+        <span class="meal-name">${mlabel}</span><span class="meal-kcal">${Math.round(mt)} kcal</span></div>
+      ${items.length?`<div class="meal-items">${itemsHtml}</div>`:''}
+      <button class="add-btn" onclick="openAdd('${mk}')">+ Añadir alimento o receta</button></div>`;
+  });
+
+  // Recomendaciones cuando hay >=2 comidas con contenido
+  const filledMeals = MEALS.filter(([mk])=>d[mk] && d[mk].length>0).length;
+  const recsHtml = filledMeals>=2 ? renderRecommendations(t) : '';
+
+  document.getElementById('view-diary').innerHTML=`
+    <div class="card">
+      <div class="summary-top">
+        <div class="ring-wrap">${ringSVG(pct,ringColor)}
+          <div class="ring-center"><div class="ring-kcal">${Math.round(t.kcal)}</div>
+          <div class="ring-label">kcal</div><div class="ring-goal">${remaining>=0?remaining+' rest.':Math.abs(remaining)+' sobre'}</div></div>
+        </div>
+        <div class="macros-mini">
+          ${macroRow('Proteína',t.p,goals.p,'var(--orange)')}
+          ${macroRow('Grasas',t.g,goals.g,'var(--violet)')}
+          ${macroRow('Carbos',t.c,goals.c,'var(--cyan)')}
+          ${macroRow('Sal',t.salt,goals.salt,saltColor)}
+        </div>
+      </div>
+      <div class="btn-row"><button class="btn btn-ghost btn-sm" onclick="openGoals()">🎯 Objetivo: ${goals.kcal} kcal</button>
+      <button class="btn btn-ghost btn-sm" onclick="openWeight()">⚖️ Peso</button>
+      <button class="btn btn-ghost btn-sm" onclick="duplicateDay()">📋 Duplicar día</button></div>
+    </div>
+    ${recsHtml}
+    ${mealsHtml}`;
+}
+
+// Motor de recomendaciones: sugiere recetas que cuadran con UNA comida pendiente,
+// no con todo lo que falta del día. Reparte el hueco entre las comidas que quedan.
+function remainingMacros(t){
+  return {
+    kcal: goals.kcal - t.kcal,
+    p:    goals.p    - t.p,
+    g:    goals.g    - t.g,
+    c:    goals.c    - t.c,
+    salt: goals.salt - t.salt
+  };
+}
+function scoreCandidate(cand, target, rem){
+  // cand vs target = lo que idealmente debería aportar esta comida
+  // rem = lo que queda total del día (para no pasarnos en sal/total)
+  let score = 100;
+  // 1. Cercanía al target de kcal POR COMIDA (lo más importante)
+  const kcalDiff = Math.abs(cand.kcal - target.kcal);
+  score -= kcalDiff / 8;
+  // 2. Penalización si nos hace pasarnos del límite total del día
+  if(cand.kcal > rem.kcal) score -= (cand.kcal - rem.kcal) / 3;
+  if(cand.salt > rem.salt) score -= (cand.salt - rem.salt) * 20;
+  // 3. Premio por aportar proteína si vamos cortos (mirando al target de la comida)
+  if(target.p > 5){
+    score += Math.min(cand.p, target.p*1.5) * 0.5;
+  }
+  // 4. Penalización suave por excederse mucho de carbos/grasas del target
+  if(cand.c > target.c*1.5) score -= (cand.c - target.c*1.5) * 0.2;
+  if(cand.g > target.g*1.5) score -= (cand.g - target.g*1.5) * 0.4;
+  return score;
+}
+function renderRecommendations(t){
+  const d = getDay();
+  const rem = remainingMacros(t);
+  // ¿Cuántas comidas quedan vacías? (sin contar snack)
+  const mainMeals = MEALS.filter(([mk])=>mk!=='snack');
+  const emptyMain = mainMeals.filter(([mk])=>d[mk].length===0).length;
+  if(rem.kcal < 200) return `<div class="card rec-card">
+    <div class="card-title">✨ Recomendación</div>
+    <div class="sr-sub">Ya estás cerca del objetivo de calorías. ${rem.kcal>0?'Te quedan '+Math.round(rem.kcal)+' kcal de margen.':'Te has pasado en '+Math.abs(Math.round(rem.kcal))+' kcal.'}</div>
+  </div>`;
+
+  // Target POR COMIDA: reparte lo que queda entre las comidas vacías
+  const slots = Math.max(1, emptyMain);
+  const target = {
+    kcal: rem.kcal / slots,
+    p:    Math.max(0, rem.p / slots),
+    g:    Math.max(0, rem.g / slots),
+    c:    Math.max(0, rem.c / slots),
+    salt: rem.salt
+  };
+
+  // Candidatos: cada receta del catálogo, con raciones 0.5, 1, 1.5
+  const candidates = [];
+  recipes.forEach(r=>{
+    const per = recipeMacros(r);
+    const portion = {kcal:per.kcal/r.servings, p:per.p/r.servings, g:per.g/r.servings, c:per.c/r.servings, salt:per.salt/r.servings};
+    [0.5,1,1.5].forEach(mult=>{
+      const c = {kcal:portion.kcal*mult,p:portion.p*mult,g:portion.g*mult,c:portion.c*mult,salt:portion.salt*mult};
+      if(c.kcal < 100 || c.kcal > rem.kcal + 100) return;
+      candidates.push({type:'recipe',rid:r.id,serv:mult,name:r.name,macros:c,score:scoreCandidate(c,target,rem)});
+    });
+  });
+  // Para snacks/meriendas pequeñas: añade alimentos sueltos altos en proteína si vamos cortos
+  if(target.p > 15 && target.kcal < 500){
+    const proteinFoods = foods.filter(f=>f.p>=15 && f.kcal<400);
+    proteinFoods.forEach(f=>{
+      [100,150,200].forEach(g=>{
+        const m=g/100;
+        const c={kcal:f.kcal*m,p:f.p*m,g:f.g*m,c:f.c*m,salt:(f.salt||0)*m};
+        if(c.kcal<80 || c.kcal>rem.kcal) return;
+        candidates.push({type:'food',fid:f.id,grams:g,name:f.name,macros:c,score:scoreCandidate(c,target,rem)-4});
+      });
+    });
+  }
+  // Evita duplicar recetas que ya están en el diario hoy
+  const usedRids = new Set();
+  MEALS.forEach(([mk])=>d[mk].forEach(e=>{if(e.type==='recipe')usedRids.add(e.rid);}));
+  let pool = candidates.filter(c=>c.type!=='recipe'||!usedRids.has(c.rid));
+  pool.sort((a,b)=>b.score-a.score);
+  // Diversifica: máximo 1 por receta (la mejor ración)
+  const seen=new Set(); const top=[];
+  for(const c of pool){
+    const key = c.type==='recipe' ? 'r'+c.rid : 'f'+c.fid;
+    if(seen.has(key)) continue;
+    seen.add(key); top.push(c);
+    if(top.length>=3) break;
+  }
+  if(!top.length) return '';
+
+  // Pistas explicativas
+  const gaps = [];
+  if(rem.p > 25) gaps.push('💪 Falta proteína');
+  if(rem.g < 5) gaps.push('🚫 No más grasa');
+  if(rem.salt < 1.5) gaps.push('🧂 Vigila la sal');
+  if(emptyMain>0) gaps.push(`🎯 Objetivo por comida: ~${Math.round(target.kcal)} kcal`);
+
+  const itemsHtml = top.map(c=>{
+    const m=c.macros;
+    const label = c.type==='recipe' ? `📖 ${c.name}${c.serv!==1?' · '+c.serv+' rac.':''}` : `🥗 ${c.name} · ${c.grams}g`;
+    const action = c.type==='recipe'
+      ? `quickAddRecipe(${c.rid},${c.serv})`
+      : `quickAddFood(${c.fid},${c.grams})`;
+    return `<div class="rec-item">
+      <div style="flex:1;min-width:0">
+        <div class="rec-name">${label}</div>
+        <div class="rec-sub mono">${Math.round(m.kcal)} kcal · P${m.p.toFixed(0)} G${m.g.toFixed(0)} C${m.c.toFixed(0)}</div>
+      </div>
+      <button class="btn btn-lime btn-sm" onclick="${action}">+ Añadir</button>
+    </div>`;
+  }).join('');
+
+  return `<div class="card rec-card">
+    <div class="card-title">✨ Recomendaciones para cerrar el día</div>
+    <div class="rec-gaps">${gaps.map(g=>`<span class="rec-pill">${g}</span>`).join('')}
+      <span class="rec-pill rec-pill-dim">Faltan ${Math.round(rem.kcal)} kcal · ${Math.round(rem.p)}g prot.</span></div>
+    <div class="rec-list">${itemsHtml}</div>
+    <div class="sr-sub" style="margin-top:10px;text-align:center">Reparte lo que falta entre las ${emptyMain} comidas vacías. Edita raciones al añadir.</div>
+  </div>`;
+}
+
+// Acción rápida desde una recomendación: abre el selector de comida
+let pendingRec=null;
+function quickAddRecipe(rid,serv){
+  pendingRec={type:'recipe',rid,serv};
+  openMealPicker();
+}
+function quickAddFood(fid,grams){
+  pendingRec={type:'food',fid,grams};
+  openMealPicker();
+}
+function openMealPicker(){
+  showModal(`<div class="modal-head"><span class="mt">¿En qué comida?</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="sr-sub" style="margin-bottom:14px">Selecciona el bloque al que añadirlo:</div>
+    ${MEALS.map(([mk,lbl])=>`<button class="btn btn-ghost" style="width:100%;margin-bottom:8px;text-align:left" onclick="confirmRec('${mk}')">${lbl}</button>`).join('')}`);
+}
+function confirmRec(mk){
+  if(!pendingRec)return;
+  getDay()[mk].push({...pendingRec});
+  DB.save('log',log); closeModal(); render(); toast('Añadido ✓');
+  pendingRec=null;
+}
+
+function delEntry(mk,idx){ getDay()[mk].splice(idx,1); DB.save('log',log); render(); }
+
+// ---------- Add modal ----------
+let addContext=null;
+function openAdd(mk){
+  addContext=mk;
+  showModal(`<div class="modal-head"><span class="mt">Añadir a ${mk}</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <input id="addSearch" placeholder="Buscar alimento o receta..." oninput="renderAddResults()" autocomplete="off">
+    <div class="chips" style="margin-top:12px" id="addChips"></div>
+    <div id="addResults" style="margin-top:6px"></div>`);
+  document.getElementById('addChips').innerHTML=['Todos','📖 Recetas',...CATS].map(c=>`<button class="chip ${c==='Todos'?'active':''}" data-c="${c}" onclick="setAddChip('${c}')">${c}</button>`).join('');
+  setTimeout(()=>{document.getElementById('addSearch').focus();renderAddResults();},100);
+}
+let addChip='Todos';
+function setAddChip(c){addChip=c;document.querySelectorAll('#addChips .chip').forEach(ch=>ch.classList.toggle('active',ch.dataset.c===c));renderAddResults();}
+function renderAddResults(){
+  const q=(document.getElementById('addSearch').value||'').toLowerCase();
+  let html='';
+  if(addChip==='Todos'||addChip==='📖 Recetas'){
+    recipes.filter(r=>r.name.toLowerCase().includes(q)).forEach(r=>{
+      const per=recipeMacros(r),pk=per.kcal/r.servings;
+      html+=`<div class="search-result" onclick="pickRecipe(${r.id})">
+        <div><div class="sr-name">${r.name} 📖</div><div class="sr-sub">${Math.round(pk)} kcal/ración · ${r.servings} raciones</div></div>
+        <span class="sr-badge" style="background:rgba(167,139,250,.2);color:var(--violet)">receta</span></div>`;
+    });
+  }
+  if(addChip!=='📖 Recetas'){
+    foods.filter(f=>f.name.toLowerCase().includes(q)&&(addChip==='Todos'||f.cat===addChip)).slice(0,60).forEach(f=>{
+      html+=`<div class="search-result" onclick="pickFood(${f.id})">
+        <div><div class="sr-name">${f.name}</div><div class="sr-sub">${f.kcal} kcal · P${f.p} G${f.g} C${f.c} /100g</div></div>
+        <span class="sr-badge" style="background:${CATCOLORS[f.cat]}22;color:${CATCOLORS[f.cat]}">${f.cat}</span></div>`;
+    });
+  }
+  document.getElementById('addResults').innerHTML=html||'<div class="empty-state"><div class="es-icon">🔍</div>Sin resultados. Crea el alimento en la pestaña Alimentos.</div>';
+}
+function pickFood(fid){
+  const f=foods.find(x=>x.id===fid);
+  showModal(`<div class="modal-head"><span class="mt">${f.name}</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="sr-sub" style="margin-bottom:16px">${f.kcal} kcal · P${f.p} · G${f.g} · C${f.c} por 100g</div>
+    <div class="field"><label>Cantidad (gramos)</label><input id="gramsInput" type="number" value="100" inputmode="decimal" oninput="updPreview(${fid})"></div>
+    <div class="card" style="background:var(--surface2);margin-bottom:16px"><div id="gramsPreview" class="mono"></div></div>
+    <button class="btn btn-lime" style="width:100%" onclick="confirmFood(${fid})">Añadir al diario</button>`);
+  setTimeout(()=>updPreview(fid),50);
+}
+function updPreview(fid){
+  const f=foods.find(x=>x.id===fid);const g=parseFloat(document.getElementById('gramsInput').value)||0;const m=g/100;
+  document.getElementById('gramsPreview').innerHTML=`<span style="font-size:18px">${Math.round(f.kcal*m)} kcal</span><br><span style="color:var(--dim);font-size:12px">P ${(f.p*m).toFixed(1)}g · G ${(f.g*m).toFixed(1)}g · C ${(f.c*m).toFixed(1)}g</span>`;
+}
+function confirmFood(fid){
+  const g=parseFloat(document.getElementById('gramsInput').value)||0; if(g<=0){toast('Cantidad inválida');return;}
+  getDay()[addContext].push({type:'food',fid,grams:g}); DB.save('log',log); closeModal(); render(); toast('Añadido ✓');
+}
+function pickRecipe(rid){
+  const r=recipes.find(x=>x.id===rid);const per=recipeMacros(r);
+  showModal(`<div class="modal-head"><span class="mt">${r.name}</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="sr-sub" style="margin-bottom:16px">${Math.round(per.kcal/r.servings)} kcal/ración</div>
+    <div class="field"><label>Número de raciones</label><input id="servInput" type="number" value="1" step="0.5" inputmode="decimal"></div>
+    <button class="btn btn-lime" style="width:100%" onclick="confirmRecipe(${rid})">Añadir al diario</button>`);
+}
+function confirmRecipe(rid){
+  const s=parseFloat(document.getElementById('servInput').value)||1;
+  getDay()[addContext].push({type:'recipe',rid,serv:s}); DB.save('log',log); closeModal(); render(); toast('Receta añadida ✓');
+}
+
+function duplicateDay(){
+  showModal(`<div class="modal-head"><span class="mt">Duplicar día</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="field"><label>Copiar el menú de este día a otra fecha</label><input id="dupDate" type="date" value="${dkey(new Date(curDate.getTime()+86400000))}"></div>
+    <button class="btn btn-lime" style="width:100%" onclick="doDuplicate()">Duplicar menú actual →</button>`);
+}
+function doDuplicate(){
+  const target=document.getElementById('dupDate').value; if(!target)return;
+  log[target]=JSON.parse(JSON.stringify(getDay())); DB.save('log',log); closeModal(); toast('Día duplicado ✓');
+}
+
+// ---------- Goals & Weight ----------
+function openGoals(){
+  showModal(`<div class="modal-head"><span class="mt">🎯 Objetivos diarios</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="field-row"><div class="field"><label>Kcal</label><input id="gKcal" type="number" value="${goals.kcal}"></div>
+    <div class="field"><label>Proteína g</label><input id="gP" type="number" value="${goals.p}"></div></div>
+    <div class="field-row"><div class="field"><label>Grasas g</label><input id="gG" type="number" value="${goals.g}"></div>
+    <div class="field"><label>Carbos g</label><input id="gC" type="number" value="${goals.c}"></div></div>
+    <div class="field"><label>Sal máx. g/día (OMS recomienda ≤5–6)</label><input id="gSalt" type="number" step="0.1" value="${goals.salt}"></div>
+    <button class="btn btn-lime" style="width:100%" onclick="saveGoals()">Guardar objetivos</button>`);
+}
+function saveGoals(){
+  goals={kcal:+document.getElementById('gKcal').value,p:+document.getElementById('gP').value,g:+document.getElementById('gG').value,c:+document.getElementById('gC').value,salt:+document.getElementById('gSalt').value||6};
+  DB.save('goals',goals); closeModal(); render(); toast('Objetivos guardados ✓');
+}
+function openWeight(){
+  const k=dkey(curDate);
+  showModal(`<div class="modal-head"><span class="mt">⚖️ Peso corporal</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="field"><label>Peso de hoy (kg)</label><input id="wInput" type="number" step="0.1" inputmode="decimal" value="${weights[k]||''}" placeholder="Ej. 78.5"></div>
+    <button class="btn btn-lime" style="width:100%" onclick="saveWeight()">Guardar peso</button>`);
+}
+function saveWeight(){
+  const k=dkey(curDate);const w=parseFloat(document.getElementById('wInput').value);
+  if(w>0){weights[k]=w;DB.save('weights',weights);toast('Peso guardado ✓');}else{delete weights[k];DB.save('weights',weights);}
+  closeModal();
+}
+
+// ---------- Food DB view ----------
+let dbChip='Todos', dbSearch='';
+function renderDB(){
+  document.getElementById('view-db').innerHTML=`
+    <div class="card">
+      <div class="btn-row" style="margin-bottom:14px">
+        <button class="btn btn-lime btn-sm" onclick="openFoodEdit()">+ Nuevo alimento</button>
+        <button class="btn btn-ghost btn-sm" onclick="exportData()">⬇ Exportar</button>
+        <button class="btn btn-ghost btn-sm" onclick="importData()">⬆ Importar</button>
+      </div>
+      <input id="dbSearchInput" placeholder="Buscar en ${foods.length} alimentos..." value="${dbSearch}" oninput="dbSearch=this.value;renderDBList()">
+      <div class="chips" style="margin-top:12px" id="dbChips">${['Todos',...CATS].map(c=>`<button class="chip ${c===dbChip?'active':''}" onclick="dbChip='${c}';renderDB()">${c}</button>`).join('')}</div>
+      <div id="dbList"></div>
+    </div>`;
+  renderDBList();
+}
+function renderDBList(){
+  const q=dbSearch.toLowerCase();
+  const list=foods.filter(f=>f.name.toLowerCase().includes(q)&&(dbChip==='Todos'||f.cat===dbChip));
+  document.getElementById('dbList').innerHTML=list.length?list.map(f=>`
+    <div class="db-item"><div style="flex:1;min-width:0">
+      <div class="fitem-name">${f.name} ${f.note?'<span title="'+f.note+'" style="color:var(--yellow)">⚠</span>':''}</div>
+      <div class="fitem-sub">${f.kcal} kcal · P${f.p} G${f.g} C${f.c}${f.sugar?' · az.'+f.sugar:''} /100g</div></div>
+      <span class="cat-pill" style="background:${CATCOLORS[f.cat]}22;color:${CATCOLORS[f.cat]};margin-right:8px">${f.cat}</span>
+      <button class="fitem-del" onclick="openFoodEdit(${f.id})" style="color:var(--cyan)">✎</button>
+      <button class="fitem-del" onclick="dupFood(${f.id})" style="color:var(--dim)">⎘</button>
+      <button class="fitem-del" onclick="delFood(${f.id})">✕</button></div>`).join(''):'<div class="empty-state"><div class="es-icon">🔍</div>Sin resultados</div>';
+}
+function openFoodEdit(id){
+  const f=id?foods.find(x=>x.id===id):{name:'',cat:'Otros',kcal:'',p:'',c:'',g:'',sugar:'',salt:'',fiber:'',brand:'',note:''};
+  showModal(`<div class="modal-head"><span class="mt">${id?'Editar':'Nuevo'} alimento</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="field"><label>Nombre</label><input id="fName" value="${f.name}"></div>
+    <div class="field-row"><div class="field"><label>Categoría</label><select id="fCat">${CATS.map(c=>`<option ${c===f.cat?'selected':''}>${c}</option>`).join('')}</select></div>
+    <div class="field"><label>Marca (opcional)</label><input id="fBrand" value="${f.brand||''}"></div></div>
+    <div class="field-row"><div class="field"><label>Kcal /100g</label><input id="fKcal" type="number" value="${f.kcal}"></div>
+    <div class="field"><label>Proteína</label><input id="fP" type="number" value="${f.p}"></div></div>
+    <div class="field-row"><div class="field"><label>Carbos</label><input id="fC" type="number" value="${f.c}"></div>
+    <div class="field"><label>Grasas</label><input id="fG" type="number" value="${f.g}"></div></div>
+    <div class="field-row"><div class="field"><label>Azúcares</label><input id="fSugar" type="number" value="${f.sugar||''}"></div>
+    <div class="field"><label>Fibra</label><input id="fFiber" type="number" value="${f.fiber||''}"></div>
+    <div class="field"><label>Sal</label><input id="fSalt" type="number" value="${f.salt||''}"></div></div>
+    <div class="field"><label>Observaciones</label><input id="fNote" value="${f.note||''}"></div>
+    <button class="btn btn-lime" style="width:100%" onclick="saveFood(${id||0})">Guardar alimento</button>`);
+}
+function saveFood(id){
+  const get=(x)=>document.getElementById(x).value;
+  const data={name:get('fName').trim(),cat:get('fCat'),brand:get('fBrand').trim(),
+    kcal:+get('fKcal')||0,p:+get('fP')||0,c:+get('fC')||0,g:+get('fG')||0,
+    sugar:+get('fSugar')||0,fiber:+get('fFiber')||0,salt:+get('fSalt')||0,note:get('fNote').trim()};
+  if(!data.name){toast('Falta el nombre');return;}
+  if(id){const f=foods.find(x=>x.id===id);Object.assign(f,data);}
+  else{foods.push({id:nextId(),...data,src:'manual'});}
+  DB.save('foods',foods);closeModal();render();toast('Alimento guardado ✓');
+}
+function delFood(id){
+  id=Number(id);
+  const f=foods.find(x=>x.id===id);
+  if(!f){toast('Alimento no encontrado');return;}
+  // Avisa si está en uso en recetas
+  const usedIn=recipes.filter(r=>r.ingredients.some(i=>Number(i.fid)===id));
+  const warn = usedIn.length ? `<div class="note-banner" style="margin-bottom:14px">⚠️ Este alimento se usa en ${usedIn.length} receta(s): ${usedIn.slice(0,3).map(r=>r.name).join(', ')}${usedIn.length>3?'...':''}. Las recetas dejarán de calcularlo.</div>` : '';
+  showModal(`<div class="modal-head"><span class="mt">¿Eliminar alimento?</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div style="margin-bottom:14px;font-size:14px"><b>${f.name}</b></div>${warn}
+    <div class="btn-row"><button class="btn btn-ghost" style="flex:1" onclick="closeModal()">Cancelar</button>
+    <button class="btn" style="flex:1;background:var(--red);color:#fff" onclick="confirmDelFood(${id})">Eliminar</button></div>`);
+}
+function confirmDelFood(id){
+  id=Number(id);
+  const before=foods.length;
+  foods=foods.filter(f=>Number(f.id)!==id);
+  if(foods.length===before){toast('Error');return;}
+  DB.save('foods',foods); closeModal(); renderDB(); toast('Alimento eliminado ✓');
+}
+function dupFood(id){ const f=foods.find(x=>x.id===id);foods.push({...f,id:nextId(),name:f.name+' (copia)',src:'manual'});DB.save('foods',foods);renderDB();toast('Duplicado ✓'); }
+
+// ---------- Recipes view ----------
+function renderRecipes(){
+  document.getElementById('view-recipes').innerHTML=`
+    <div class="card"><div class="btn-row" style="margin-bottom:6px">
+      <button class="btn btn-lime btn-sm" onclick="openRecipeEdit()">+ Nueva receta</button></div></div>
+    ${recipes.length?recipes.map(r=>{const per=recipeMacros(r);return `
+      <div class="card"><div style="display:flex;justify-content:space-between;align-items:start">
+        <div><div class="card-title" style="margin-bottom:4px">📖 ${r.name}</div>
+        <div class="sr-sub">${r.servings} raciones · ${r.ingredients.length} ingredientes</div></div>
+        <div style="text-align:right"><div class="mono" style="font-size:18px;color:var(--lime)">${Math.round(per.kcal/r.servings)}</div><div class="sr-sub">kcal/ración</div></div></div>
+        <div class="mono" style="font-size:12px;color:var(--dim);margin:10px 0">Por ración → P ${(per.p/r.servings).toFixed(1)} · G ${(per.g/r.servings).toFixed(1)} · C ${(per.c/r.servings).toFixed(1)}</div>
+        <div class="btn-row"><button class="btn btn-ghost btn-sm" onclick="openRecipeEdit(${r.id})">✎ Editar</button>
+        <button class="btn btn-ghost btn-sm" onclick="dupRecipe(${r.id})">⎘ Duplicar</button>
+        <button class="btn btn-ghost btn-sm" onclick="delRecipe(${r.id})">✕ Borrar</button></div></div>`;}).join(''):'<div class="empty-state"><div class="es-icon">📖</div>Aún no tienes recetas.<br>Crea una combinando alimentos.</div>'}`;
+}
+let editingRecipe=null;
+function openRecipeEdit(id){
+  editingRecipe = id ? JSON.parse(JSON.stringify(recipes.find(r=>r.id===id))) : {id:0,name:'',desc:'',servings:1,ingredients:[]};
+  renderRecipeModal();
+}
+function renderRecipeModal(){
+  const r=editingRecipe; const per=recipeMacros(r);
+  showModal(`<div class="modal-head"><span class="mt">${r.id?'Editar':'Nueva'} receta</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="field"><label>Nombre</label><input id="rName" value="${(r.name||'').replace(/"/g,'&quot;')}" oninput="editingRecipe.name=this.value" autocomplete="off"></div>
+    <div class="field"><label>Nº de raciones</label><input id="rServ" type="number" value="${r.servings}" step="0.5" inputmode="decimal" oninput="editingRecipe.servings=+this.value||1;renderRecipeTotals()"></div>
+    <label>Ingredientes</label>
+    <div id="rIngredients" style="margin-bottom:10px">${r.ingredients.map((i,idx)=>{const f=foods.find(x=>x.id===i.fid);return `
+      <div class="fitem" style="border:1px solid var(--border);border-radius:10px;margin-bottom:6px">
+        <div class="fitem-info"><div class="fitem-name">${f?f.name:'?'}</div><div class="fitem-sub">${i.grams}g</div></div>
+        <button class="fitem-del" onclick="rmIngredient(${idx})">✕</button></div>`;}).join('')}</div>
+    <button class="btn btn-ghost btn-sm" style="width:100%;margin-bottom:14px" onclick="syncRecipeFields();addIngredientSearch()">+ Añadir ingrediente</button>
+    <div class="card" style="background:var(--surface2)"><div id="rTotals" class="mono"></div></div>
+    <button class="btn btn-lime" style="width:100%;margin-top:14px" onclick="saveRecipe()">Guardar receta</button>`);
+  renderRecipeTotals();
+}
+// Captura el nombre/raciones del DOM por si el oninput no se disparó (móviles)
+function syncRecipeFields(){
+  const n=document.getElementById('rName'); const s=document.getElementById('rServ');
+  if(n) editingRecipe.name=n.value;
+  if(s) editingRecipe.servings=+s.value||1;
+}
+function renderRecipeTotals(){
+  const r=editingRecipe;const per=recipeMacros(r);const s=r.servings||1;
+  const el=document.getElementById('rTotals');if(!el)return;
+  el.innerHTML=`<div style="font-size:13px;margin-bottom:4px">Total receta: <b>${Math.round(per.kcal)} kcal</b></div>
+    <div style="color:var(--dim);font-size:12px">P ${per.p.toFixed(1)} · G ${per.g.toFixed(1)} · C ${per.c.toFixed(1)}</div>
+    <div style="font-size:13px;margin-top:8px;color:var(--lime)">Por ración: ${Math.round(per.kcal/s)} kcal · P${(per.p/s).toFixed(1)} G${(per.g/s).toFixed(1)} C${(per.c/s).toFixed(1)}</div>`;
+}
+function addIngredientSearch(){
+  showModal(`<div class="modal-head"><span class="mt">Añadir ingrediente</span><button class="modal-close" onclick="renderRecipeModal()">✕</button></div>
+    <input id="ingSearch" placeholder="Buscar alimento..." oninput="renderIngResults()" autocomplete="off">
+    <div id="ingResults" style="margin-top:12px"></div>`);
+  setTimeout(()=>{document.getElementById('ingSearch').focus();renderIngResults();},80);
+}
+function renderIngResults(){
+  const q=(document.getElementById('ingSearch').value||'').toLowerCase();
+  document.getElementById('ingResults').innerHTML=foods.filter(f=>f.name.toLowerCase().includes(q)).slice(0,50).map(f=>`
+    <div class="search-result" onclick="pickIngredient(${f.id})"><div><div class="sr-name">${f.name}</div>
+    <div class="sr-sub">${f.kcal} kcal /100g</div></div>
+    <span class="sr-badge" style="background:${CATCOLORS[f.cat]}22;color:${CATCOLORS[f.cat]}">${f.cat}</span></div>`).join('');
+}
+function pickIngredient(fid){
+  const f=foods.find(x=>x.id===fid);
+  showModal(`<div class="modal-head"><span class="mt">${f.name}</span><button class="modal-close" onclick="addIngredientSearch()">✕</button></div>
+    <div class="field"><label>Cantidad (gramos)</label><input id="ingGrams" type="number" value="100" inputmode="decimal"></div>
+    <button class="btn btn-lime" style="width:100%" onclick="confirmIngredient(${fid})">Añadir a la receta</button>`);
+  setTimeout(()=>document.getElementById('ingGrams').focus(),80);
+}
+function confirmIngredient(fid){
+  const g=parseFloat(document.getElementById('ingGrams').value)||0;if(g<=0){toast('Cantidad inválida');return;}
+  editingRecipe.ingredients.push({fid,grams:g});renderRecipeModal();
+}
+function rmIngredient(idx){editingRecipe.ingredients.splice(idx,1);renderRecipeModal();}
+function saveRecipe(){
+  syncRecipeFields();
+  const r=editingRecipe;
+  if(!r.name.trim()){toast('Falta el nombre');return;}
+  if(!r.ingredients.length){toast('Añade ingredientes');return;}
+  try{
+    if(r.id){const ex=recipes.find(x=>x.id===r.id);Object.assign(ex,r);}
+    else{r.id=Math.max(0,...recipes.map(x=>x.id))+1;recipes.push(r);}
+    DB.save('recipes',recipes);
+    closeModal();
+    switchView('recipes');
+    toast('Receta guardada ✓');
+  }catch(err){ toast('Error: '+err.message); }
+}
+function delRecipe(id){
+  id=Number(id);
+  const r=recipes.find(x=>x.id===id);
+  if(!r){toast('Receta no encontrada');return;}
+  showModal(`<div class="modal-head"><span class="mt">¿Borrar receta?</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div style="margin-bottom:18px;font-size:14px"><b>${r.name}</b><br><span class="sr-sub">Esta acción no se puede deshacer. Los registros del diario que la usen seguirán mostrando los datos guardados.</span></div>
+    <div class="btn-row"><button class="btn btn-ghost" style="flex:1" onclick="closeModal()">Cancelar</button>
+    <button class="btn" style="flex:1;background:var(--red);color:#fff" onclick="confirmDelRecipe(${id})">Borrar</button></div>`);
+}
+function confirmDelRecipe(id){
+  id=Number(id);
+  const before=recipes.length;
+  recipes=recipes.filter(r=>Number(r.id)!==id);
+  if(recipes.length===before){toast('Error: no se pudo borrar');return;}
+  DB.save('recipes',recipes);
+  closeModal();
+  renderRecipes();
+  toast('Receta borrada ✓');
+}
+function dupRecipe(id){const r=recipes.find(x=>x.id===id);const c=JSON.parse(JSON.stringify(r));c.id=Math.max(0,...recipes.map(x=>x.id))+1;c.name+=' (copia)';recipes.push(c);DB.save('recipes',recipes);renderRecipes();toast('Duplicada ✓');}
+
+// ---------- Stats view ----------
+function renderStats(){
+  const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d);}
+  const dayK=days.map(dkey);
+  const realKcals=dayK.map(k=>{const dd=log[k];if(!dd)return 0;let t=0;MEALS.forEach(([m])=>{(dd[m]||[]).forEach(e=>{t+=entryMacros(e).kcal;});});return Math.round(t);});
+  // ¿Hay registros que NO caen en los últimos 7 días pero existen? Lo avisamos
+  const allLoggedKeys=Object.keys(log).filter(k=>{const dd=log[k];return MEALS.some(([m])=>(dd[m]||[]).length);});
+  const outsideWindow=allLoggedKeys.filter(k=>!dayK.includes(k));
+  const maxK=Math.max(goals.kcal,...realKcals,1);
+  const avg=Math.round(realKcals.reduce((a,b)=>a+b,0)/(realKcals.filter(x=>x>0).length||1));
+  const wEntries=Object.entries(weights).sort();const lastW=wEntries.length?wEntries[wEntries.length-1][1]:null;
+  const daysLogged=allLoggedKeys.length;
+
+  document.getElementById('view-stats').innerHTML=`
+    <div class="card"><div class="card-title">📊 Últimos 7 días · Calorías</div>
+      ${outsideWindow.length?`<div class="note-banner" style="margin-bottom:14px">ℹ️ Tienes ${outsideWindow.length} día(s) registrado(s) fuera de esta ventana de 7 días: ${outsideWindow.slice(0,5).join(', ')}${outsideWindow.length>5?'...':''}</div>`:''}
+      <div class="bar-chart">${days.map((d,i)=>{const h=realKcals[i]/maxK*100;const over=realKcals[i]>goals.kcal;const has=realKcals[i]>0;
+        return `<div class="bc-col">
+          <div style="font-size:9px;color:var(--dim);font-family:'DM Mono',monospace;height:12px">${has?realKcals[i]:''}</div>
+          <div class="bc-bar" style="height:${Math.max(h,has?5:1)}%;background:${over?'var(--red)':realKcals[i]>=goals.kcal*0.85?'var(--green)':has?'var(--lime)':'var(--surface2)'}" title="${realKcals[i]} kcal · ${dayK[i]}"></div>
+          <div class="bc-lbl">${d.toLocaleDateString('es-ES',{weekday:'short'}).slice(0,2)}</div></div>`;}).join('')}</div>
+      <div class="sr-sub" style="text-align:center;margin-top:10px">Línea objetivo: ${goals.kcal} kcal · ${realKcals.filter(x=>x>0).length}/7 días con registro</div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-box"><div class="stat-num">${avg}</div><div class="stat-lbl">Media kcal (7d)</div></div>
+      <div class="stat-box"><div class="stat-num">${daysLogged}</div><div class="stat-lbl">Días registrados</div></div>
+      <div class="stat-box"><div class="stat-num">${foods.length}</div><div class="stat-lbl">Alimentos en BD</div></div>
+      <div class="stat-box"><div class="stat-num">${lastW?lastW+'kg':'—'}</div><div class="stat-lbl">Último peso</div></div>
+    </div>
+    ${wEntries.length>1?`<div class="card" style="margin-top:14px"><div class="card-title">⚖️ Evolución de peso</div>
+      <div class="bar-chart">${wEntries.slice(-10).map(([k,w])=>{const ws=wEntries.slice(-10).map(e=>e[1]);const mn=Math.min(...ws)-1,mx=Math.max(...ws)+1;const h=(w-mn)/(mx-mn)*100;
+      return `<div class="bc-col"><div class="bc-bar" style="height:${h}%;background:var(--violet)" title="${w}kg"></div><div class="bc-lbl">${w}</div></div>`;}).join('')}</div></div>`:''}
+    <div class="card" style="margin-top:14px"><div class="card-title">💾 Datos</div>
+      <div class="sr-sub" style="margin-bottom:12px">Todo se guarda en este dispositivo. Exporta para hacer copia de seguridad o pasar a otro móvil.</div>
+      <div class="btn-row"><button class="btn btn-ghost btn-sm" onclick="exportData()">⬇ Exportar todo</button>
+      <button class="btn btn-ghost btn-sm" onclick="importData()">⬆ Importar copia</button>
+      <button class="btn btn-ghost btn-sm" onclick="diagnosticData()">🔍 Diagnóstico</button>
+      <button class="btn btn-ghost btn-sm" onclick="reseedData()">🔄 Recargar alimentos y recetas base</button></div></div>`;
+}
+
+// ---------- Import / Export ----------
+function diagnosticData(){
+  const keys=Object.keys(log).sort();
+  const today_local = dkey(new Date());
+  const today_utc = new Date().toISOString().slice(0,10);
+  const tz = -(new Date().getTimezoneOffset()/60);
+  let rows=keys.map(k=>{
+    const dd=log[k];
+    const counts=MEALS.map(([m,lbl])=>{const n=(dd[m]||[]).length;return n?`${lbl.split(' ')[1]}:${n}`:'';}).filter(Boolean).join(' · ');
+    let kcal=0; MEALS.forEach(([m])=>(dd[m]||[]).forEach(e=>{kcal+=entryMacros(e).kcal;}));
+    const isToday = k===today_local ? ' ← HOY (local)' : k===today_utc ? ' ← HOY (UTC)' : '';
+    const hasData = kcal>0;
+    return `<div style="padding:8px 0;border-bottom:1px solid var(--border);font-family:'DM Mono',monospace;font-size:12px">
+      <div><b>${k}</b>${isToday}</div>
+      <div style="color:var(--dim);margin:3px 0">${Math.round(kcal)} kcal · ${counts||'vacío'}</div>
+      ${hasData?`<button class="btn btn-ghost btn-sm" style="margin-top:4px" onclick="moveLogKey('${k}')">↪ Mover este día a otra fecha</button>`:''}
+    </div>`;
+  }).join('');
+  if(!rows) rows='<div class="sr-sub">No hay días registrados todavía.</div>';
+  showModal(`<div class="modal-head"><span class="mt">🔍 Diagnóstico de datos</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="note-banner" style="margin-bottom:14px">
+      <b>Zona horaria:</b> UTC${tz>=0?'+':''}${tz}<br>
+      <b>Hoy (local):</b> ${today_local}<br>
+      <b>Hoy (UTC):</b> ${today_utc}<br>
+      ${today_local!==today_utc?'⚠️ Las dos fechas <b>NO coinciden ahora mismo</b>. Eso explicaría datos en clave UTC distinta.':''}
+    </div>
+    <div style="font-size:12px;color:var(--dim);margin-bottom:8px">Total de días en log: <b>${keys.length}</b>. Esto es solo lectura excepto el botón "Mover".</div>
+    ${rows}
+    <div style="margin-top:14px"><button class="btn btn-ghost btn-sm" style="width:100%" onclick="closeModal()">Cerrar</button></div>`);
+}
+
+function moveLogKey(srcKey){
+  const src=log[srcKey];
+  if(!src){toast('Origen no encontrado');return;}
+  // sugiere mover un día adelante (típico caso UTC->local)
+  const d=new Date(srcKey+'T12:00:00'); // mediodía para evitar problemas DST
+  d.setDate(d.getDate()+1);
+  const suggested=dkey(d);
+  showModal(`<div class="modal-head"><span class="mt">Mover día</span><button class="modal-close" onclick="diagnosticData()">✕</button></div>
+    <div style="margin-bottom:14px;font-size:13px">Moverás el contenido de <b class="mono">${srcKey}</b> a otra fecha.</div>
+    <div class="field"><label>Fecha destino</label><input id="moveDest" type="date" value="${suggested}"></div>
+    <div class="note-banner" style="margin-bottom:14px">⚠️ Si la fecha destino ya tiene comidas, se <b>fusionarán</b> con las del origen (no se pierde nada).</div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" style="flex:1" onclick="diagnosticData()">Cancelar</button>
+      <button class="btn btn-lime" style="flex:1" onclick="confirmMoveLogKey('${srcKey}')">Mover</button>
+    </div>`);
+}
+
+function confirmMoveLogKey(srcKey){
+  const dest=document.getElementById('moveDest').value;
+  if(!dest){toast('Fecha destino inválida');return;}
+  if(dest===srcKey){toast('Origen y destino son iguales');return;}
+  const src=log[srcKey];
+  if(!log[dest]) log[dest]={desayuno:[],comida:[],merienda:[],cena:[],snack:[]};
+  if(!log[dest].merienda) log[dest].merienda=[];
+  // Fusionar: añadir las entradas del origen al destino
+  MEALS.forEach(([m])=>{
+    (src[m]||[]).forEach(e=>log[dest][m].push(e));
+  });
+  // Borrar la clave origen
+  delete log[srcKey];
+  DB.save('log',log);
+  closeModal();
+  render();
+  toast(`Día movido a ${dest} ✓`);
+}
+
+function reseedData(){
+  if(!confirm('Recargará los alimentos y recetas base (las 123 comidas y 20 recetas del plan). Tu diario, peso y objetivos NO se tocan. ¿Continuar?'))return;
+  foods=SEED_FOODS.map(f=>({...f}));
+  recipes=SEED_RECIPES.map(r=>JSON.parse(JSON.stringify(r)));
+  DB.save('foods',foods);DB.save('recipes',recipes);
+  render();toast('Base recargada ✓');
+}
+function exportData(){
+  const data={foods,recipes,log,goals,weights,exported:new Date().toISOString()};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');
+  a.href=url;a.download='nutricasa-backup-'+dkey(new Date())+'.json';a.click();URL.revokeObjectURL(url);
+  toast('Datos exportados ✓');
+}
+function importData(){
+  const inp=document.createElement('input');inp.type='file';inp.accept='.json';
+  inp.onchange=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();
+    r.onload=()=>{try{const d=JSON.parse(r.result);
+      if(d.foods)foods=d.foods;if(d.recipes)recipes=d.recipes;if(d.log)log=d.log;if(d.goals)goals=d.goals;if(d.weights)weights=d.weights;
+      DB.save('foods',foods);DB.save('recipes',recipes);DB.save('log',log);DB.save('goals',goals);DB.save('weights',weights);
+      render();toast('Datos importados ✓');}catch(err){toast('Archivo inválido');}};
+    r.readAsText(file);};
+  inp.click();
+}
+
+// ---------- Modal helpers ----------
+function showModal(html){document.getElementById('modalContent').innerHTML=html;document.getElementById('modalBg').classList.add('open');}
+function closeModal(){document.getElementById('modalBg').classList.remove('open');}
+
+// Arranque defensivo: si render() falla, muestra el error en pantalla en vez de quedarse en blanco
+try {
+  render();
+} catch(err) {
+  console.error('Error al renderizar:', err);
+  document.body.innerHTML = `<div style="padding:30px;font-family:sans-serif;color:#fff;background:#0a0a0f;min-height:100vh">
+    <h2 style="color:#f0556b">⚠️ Error al cargar NutriCasa</h2>
+    <p style="color:#8888a0;margin:14px 0;font-family:monospace;font-size:12px">${err.message}</p>
+    <p style="color:#8888a0;font-size:13px">Si esto persiste, prueba a resetear los datos guardados:</p>
+    <button onclick="if(confirm('¿Borrar todos los datos guardados? Los datos del diario se perderán.')){['foods','recipes','log','goals','weights'].forEach(k=>{try{localStorage.removeItem('nc_'+k)}catch(e){}});location.reload();}"
+      style="margin-top:18px;background:#f0556b;color:#fff;border:none;padding:10px 18px;border-radius:10px;font-size:14px;cursor:pointer">🗑️ Resetear y recargar</button>
+  </div>`;
+}
+</script>
+</body>
+</html>
